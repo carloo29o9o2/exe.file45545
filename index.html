@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>System Access Terminal v5.2</title>
+<style>
+    * { box-sizing: border-box; }
+    body, html {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        background-color: #050811;
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        color: #00ffcc;
+        overflow: hidden;
+        user-select: none;
+    }
+
+    /* ეტაპი 1: ფორმა */
+    #stage1 {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+        background: radial-gradient(circle, #0b172a 0%, #030712 100%);
+    }
+
+    .card {
+        background: #0f172a;
+        border: 1px solid #1e293b;
+        padding: 30px;
+        border-radius: 16px;
+        box-shadow: 0 20px 50px rgba(0,0,0,0.8);
+        width: 90%;
+        max-width: 450px;
+        text-align: center;
+    }
+
+    .card h2 {
+        margin-top: 0;
+        color: #38bdf8;
+        font-size: 20px;
+        letter-spacing: 1px;
+    }
+
+    input[type="text"] {
+        width: 100%;
+        padding: 14px;
+        margin: 20px 0;
+        background: #020617;
+        border: 1px solid #334155;
+        border-radius: 8px;
+        color: #00ffcc;
+        font-size: 16px;
+        outline: none;
+        text-align: center;
+    }
+
+    input[type="text"]:focus {
+        border-color: #38bdf8;
+        box-shadow: 0 0 10px rgba(56, 189, 248, 0.3);
+    }
+
+    .download-btn {
+        width: 100%;
+        padding: 15px;
+        background: linear-gradient(135deg, #0284c7, #2563eb);
+        border: none;
+        border-radius: 8px;
+        color: white;
+        font-size: 16px;
+        font-weight: bold;
+        cursor: pointer;
+        letter-spacing: 1px;
+        transition: all 0.2s;
+    }
+
+    .download-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 20px rgba(37, 99, 235, 0.4);
+    }
+
+    /* ეტაპი 2: 8-წამიანი გრაფა და ლოგები */
+    #stage2 {
+        display: none;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+    }
+
+    .progress-container {
+        width: 85%;
+        max-width: 550px;
+        background: #0f172a;
+        border: 1px solid #334155;
+        padding: 25px;
+        border-radius: 12px;
+        text-align: center;
+    }
+
+    .progress-bar-bg {
+        width: 100%;
+        height: 22px;
+        background: #020617;
+        border-radius: 11px;
+        overflow: hidden;
+        margin: 15px 0;
+        border: 1px solid #1e293b;
+    }
+
+    .progress-bar-fill {
+        width: 0%;
+        height: 100%;
+        background: linear-gradient(90deg, #38bdf8, #00ffcc);
+        transition: width 0.1s linear;
+        box-shadow: 0 0 15px #00ffcc;
+    }
+
+    .log-box {
+        height: 70px;
+        font-family: monospace;
+        font-size: 13px;
+        color: #94a3b8;
+        text-align: left;
+        background: #020617;
+        padding: 10px;
+        border-radius: 6px;
+        border: 1px solid #1e293b;
+        overflow: hidden;
+    }
+
+    /* ეტაპი 3: საქართველოს SVG რუკა */
+    #stage3 {
+        display: none;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+        position: relative;
+    }
+
+    .map-wrapper {
+        position: relative;
+        width: 90%;
+        max-width: 650px;
+        border: 2px solid #38bdf8;
+        border-radius: 12px;
+        padding: 20px;
+        background: #020617;
+        box-shadow: 0 0 40px rgba(56, 189, 248, 0.25);
+        overflow: hidden;
+    }
+
+    .map-wrapper svg {
+        width: 100%;
+        height: auto;
+        display: block;
+        fill: #0d2847;
+        stroke: #38bdf8;
+        stroke-width: 1.5;
+        filter: drop-shadow(0 0 8px #38bdf8);
+    }
+
+    .scan-line {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 4px;
+        background: #00ffcc;
+        box-shadow: 0 0 15px #00ffcc, 0 0 30px #00ffcc;
+        animation: scanAnim 1.5s infinite alternate ease-in-out;
+    }
+
+    @keyframes scanAnim {
+        0% { top: 0%; }
+        100% { top: 95%; }
+    }
+
+    /* ეტაპი 4: ტერმინალის შეცდომები */
+    #stage4 {
+        display: none;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+        background: #000;
+        font-family: monospace;
+        padding: 20px;
+    }
+
+    .terminal-window {
+        width: 90%;
+        max-width: 650px;
+        color: #ff3333;
+        font-size: 14px;
+        line-height: 1.6;
+    }
+
+    /* ეტაპი 5: ქაოსი და წითელი უჯრები */
+    #stage5 {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100vw;
+        height: 100vh;
+        background: #050000;
+        z-index: 99999;
+    }
+
+    .red-flash-bg {
+        animation: flashBg 0.2s infinite;
+    }
+
+    @keyframes flashBg {
+        0% { background-color: #1a0000; }
+        50% { background-color: #000000; }
+        100% { background-color: #2b0000; }
+    }
+
+    .alert-grid-box {
+        position: absolute;
+        background: rgba(20, 0, 0, 0.9);
+        border: 2px solid #ff0000;
+        color: #ffcccc;
+        padding: 12px;
+        border-radius: 6px;
+        font-size: 12px;
+        box-shadow: 0 0 20px rgba(255, 0, 0, 0.8);
+        width: 220px;
+        animation: popIn 0.15s ease-out;
+    }
+
+    @keyframes popIn {
+        0% { transform: scale(0.3); opacity: 0; }
+        100% { transform: scale(1); opacity: 1; }
+    }
+
+    /* ცენტრალური ბანერი */
+    .final-banner {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        background: rgba(10, 0, 0, 0.95);
+        border: 3px solid #ff0000;
+        border-radius: 16px;
+        padding: 35px 30px;
+        width: 90%;
+        max-width: 550px;
+        text-align: center;
+        box-shadow: 0 0 60px #ff0000;
+        z-index: 100000;
+    }
+
+    .final-banner h1 {
+        color: #ff0000;
+        margin: 0 0 15px 0;
+        font-size: 24px;
+        letter-spacing: 2px;
+        text-shadow: 0 0 10px #ff0000;
+    }
+
+    .final-banner p {
+        color: #ffffff;
+        font-size: 16px;
+        line-height: 1.6;
+        margin: 15px 0;
+    }
+
+    .hacker-name {
+        display: inline-block;
+        background: #ff0000;
+        color: #ffffff;
+        font-size: 26px;
+        font-weight: bold;
+        padding: 6px 20px;
+        border-radius: 8px;
+        letter-spacing: 3px;
+        margin-top: 10px;
+        box-shadow: 0 0 20px #ff0000;
+    }
+</style>
+</head>
+<body>
+
+<!-- ეტაპი 1: სახელი და DOWNLOAD -->
+<div id="stage1">
+    <div class="card">
+        <h2>SYSTEM DATA INJECTOR v5.2</h2>
+        <p style="color: #94a3b8; font-size: 14px;">შეიყვანეთ სამიზნე სუბიექტის სახელი:</p>
+        <input type="text" id="targetName" placeholder="ჩაწერეთ სახელი..." autocomplete="off">
+        <button class="download-btn" onclick="startProcess()">DOWNLOAD DATA</button>
+    </div>
+</div>
+
+<!-- ეტაპი 2: 8-წამიანი გრაფა + ლოგები -->
+<div id="stage2">
+    <div class="progress-container">
+        <h3 id="progress-text" style="margin:0; color:#38bdf8;">ინფორმაციის ჩამოტვირთვა...</h3>
+        <div class="progress-bar-bg">
+            <div class="progress-bar-fill" id="barFill"></div>
+        </div>
+        <div style="display: flex; justify-link: space-between; font-size: 13px; color: #94a3b8; margin-bottom: 10px;">
+            <span>სტატუსი: აქტიური</span>
+            <span id="percentText">0%</span>
+        </div>
+        <div class="log-box" id="logBox">
+            > Initializing connection...
+        </div>
+    </div>
+</div>
+
+<!-- ეტაპი 3: საქართველოს SVG რუკა -->
+<div id="stage3">
+    <h3 style="color: #00ffcc; letter-spacing: 2px; margin-bottom: 10px;">GEO_LOCATION_SCANNER // GEORGIA</h3>
+    <p id="mapStatus" style="color: #38bdf8; font-size: 13px; margin-bottom: 15px;">რეგიონალური სკანირება: დასავლეთ საქართველო...</p>
+    <div class="map-wrapper">
+        <div class="scan-line"></div>
+        <svg viewBox="0 0 800 500" xmlns="http://www.w3.org/2000/svg">
+            <path d="M 40,240 C 60,200 110,180 150,190 C 200,160 250,150 310,140 C 370,120 450,110 520,130 C 580,110 650,100 720,140 C 760,170 780,210 750,250 C 710,290 680,270 630,280 C 580,310 540,330 480,340 C 420,360 370,380 300,360 C 240,350 200,380 140,350 C 90,320 60,290 40,240 Z" />
+            <path d="M 50,245 C 80,230 110,220 140,235 C 180,220 220,200 270,210 C 320,190 380,180 440,200 C 500,190 560,180 620,210 C 670,200 710,215 740,235" fill="none" stroke="#00ffcc" stroke-width="1" stroke-dasharray="4" />
+            <circle cx="500" cy="270" r="6" fill="#ff0000"><animate attributeName="r" values="4;8;4" dur="0.8s" repeatCount="indefinite"/></circle>
+            <circle cx="100" cy="280" r="6" fill="#00ffcc"><animate attributeName="r" values="3;7;3" dur="1.2s" repeatCount="indefinite"/></circle>
+            <circle cx="310" cy="250" r="6" fill="#00ffcc"><animate attributeName="r" values="4;8;4" dur="1s" repeatCount="indefinite"/></circle>
+        </svg>
+    </div>
+</div>
+
+<!-- ეტაპი 4: სისტემური შეცდომების ტერმინალი -->
+<div id="stage4">
+    <div class="terminal-window" id="termLogs">
+        [SYSTEM WARNING]: Firewall bypassed.<br>
+        [ALERT]: Unauthorized access detected on PORT 8080...<br>
+    </div>
+</div>
+
+<!-- ეტაპი 5: წითელი განგაში და ფინალური ბანერი -->
+<div id="stage5" class="red-flash-bg">
+    <div class="final-banner">
+        <h1>⚠️ CRITICAL SECURITY BREACH ⚠️</h1>
+        <p>
+            თქვენი ყველა მონაცემი, ბანკის ანგარიშები და IP მისამართი გადაეცა იდუმალ პირს:
+        </p>
+        <div class="hacker-name">G.ORA</div>
+    </div>
+</div>
+
+<script>
+    let victimName = "";
+
+    function startProcess() {
+        const input = document.getElementById('targetName');
+        if (!input.value.trim()) return;
+        victimName = input.value.trim();
+
+        document.getElementById('stage1').style.display = 'none';
+        document.getElementById('stage2').style.display = 'flex';
+
+        // 8-წამიანი გრაფა ლოგებით
+        let progress = 0;
+        const fill = document.getElementById('barFill');
+        const percentText = document.getElementById('percentText');
+        const logBox = document.getElementById('logBox');
+
+        const logsList = [
+            > Targeting user: ${victimName}...,
+            "> Bypassing Windows Defender...",
+            "> Fetching browser cookies & saved passwords...",
+            "> Decrypting banking tokens...",
+            "> Extracting local IP and network routes...",
+            "> Finalizing data package..."
+        ];
+
+        let logIdx = 0;
+        const interval = setInterval(() => {
+            progress += 1; // 100 ნაბიჯი * 80მს = 8000მს (8 წამი)
+            fill.style.width = progress + '%';
+            percentText.innerText = progress + '%';
+
+            if (progress % 16 === 0 && logIdx < logsList.length) {
+                logBox.innerHTML += <br>${logsList[logIdx]};
+                logBox.scrollTop = logBox.scrollHeight;
+                logIdx++;
+            }
+
+            if (progress >= 100) {
+                clearInterval(interval);
+                setTimeout(showMapScan, 400);
+            }
+        }, 80);
+    }
+
+    // ეტაპი 3: რუკის სკანირება (6 წამი)
+    function showMapScan() {
+        document.getElementById('stage2').style.display = 'none';
+        document.getElementById('stage3').style.display = 'flex';
+
+        const mapStatus = document.getElementById('mapStatus');
+        setTimeout(() => { mapStatus.innerText = "GPS Coordinates Locked: 41.7151° N, 44.8271° E"; }, 2000);
+        setTimeout(() => { mapStatus.innerText = "Interpreting network ISP location data..."; }, 4000);
+
+        setTimeout(() => {
+            showTerminalErrors();
+        }, 6000); // 6 წამი
+    }
+
+    // ეტაპი 4: ტერმინალის შეცდომები (4 წამი)
+    function showTerminalErrors() {
+        document.getElementById('stage3').style.display = 'none';
+        document.getElementById('stage4').style.display = 'flex';
+
+        const termLogs = document.getElementById('termLogs');
+        const errMessages = [
+            [CRITICAL]: User credentials for '${victimName}' COMPROMISED.,
+            "[ERROR]: Banking session high-jacked.",
+            "[SYSTEM]: Injecting Trojan.Ransom.GORA...",
+            "[LOCK]: Encrypting C:/ Drive files...",
+            "[OVERRIDE]: System control lost!"
+        ];
+
+        let i = 0;
+        const termInterval = setInterval(() => {
+            if (i < errMessages.length) {
+                termLogs.innerHTML += <br>${errMessages[i]};
+                i++;
+            } else {
+                clearInterval(termInterval);
+                setTimeout(triggerChaos, 800);
+            }
+        }, 700);
+    }
+
+    // ეტაპი 5: ფინალური ქაოსი
+    function triggerChaos() {
+        document.getElementById('stage4').style.display = 'none';
+        const stage5 = document.getElementById('stage5');
+        stage5.style.display = 'block';
+
+        playAlarmSound();
+
+        if (document.documentElement.requestFullscreen) {
+            document.documentElement.requestFullscreen().catch(()=>{});
+        }
+
+        let gridCount = 0;
+        const gridInterval = setInterval(() => {
+            createRedAlertGrid();
+            gridCount++;
+            if (gridCount > 40) clearInterval(gridInterval);
+        }, 100);
+    }
+
+    function createRedAlertGrid() {
+        const box = document.createElement('div');
+        box.className = 'alert-grid-box';
+
+        const maxX = window.innerWidth - 240;
+        const maxY = window.innerHeight - 100;
+        const x = Math.max(10, Math.random() * maxX);
+        const y = Math.max(10, Math.random() * maxY);
+
+        box.style.left = x + 'px';
+        box.style.top = y + 'px';
+
+        box.innerHTML = `
+            <div style="color:#ff0000; font-weight:bold; margin-bottom:4px;">⚠️ SYSTEM ERROR</div>
+            <div>სამიზნე: <b>${victimName}</b></div>
+            <div>სტატუსი: <span style="color:#ff0000">დავირუსებულია</span></div>
+            <div style="font-size:10px; color:#aaa; margin-top:4px;">ACCESS_GRANTED -> G.ORA</div>
+        `;
+
+        document.getElementById('stage5').appendChild(box);
+    }
+
+    function playAlarmSound() {
+        try {
+            const ctx = new (window.AudioContext || window.webkitAudioContext)();
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(500, ctx.currentTime);
+            gain.gain.setValueAtTime(0.2, ctx.currentTime);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start();
+
+            let toggle = false;
+            setInterval(() => {
+                osc.frequency.setValueAtTime(toggle ? 900 : 400, ctx.currentTime);
+                toggle = !toggle;
+            }, 160);
+        } catch(e){}
+    }
+</script>
+</body>
+</html>
